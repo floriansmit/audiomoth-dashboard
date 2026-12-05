@@ -25,6 +25,8 @@ def build_browser_source(source):
             'DEFAULT_DB_PATH = PROJECT_ROOT / "datasets" / "snapshot.json"',
         "return duckdb.connect(db_path, read_only=True)": "return Snapshot(db_path)",
         "return librosa.load(str(wav_path.resolve()), sr=None, offset=start, duration=duration)": "raise",
+        'st.audio(buffer.getvalue(), format="audio/wav")': """encoded_audio = base64.b64encode(buffer.getvalue()).decode("ascii")
+        st.html(f'<audio aria-label="Detection playback" controls playsinline preload="metadata" style="width:100%" src="data:audio/wav;base64,{encoded_audio}"></audio>')""",
         "librosa.amplitude_to_db(np.abs(librosa.stft(y)), ref=np.max)": "spectrogram_db(y)",
         'librosa.display.specshow(spectrum, sr=sr, x_axis="time", y_axis="log", ax=ax)':
             "draw_spectrogram(ax, spectrum, sr)",
