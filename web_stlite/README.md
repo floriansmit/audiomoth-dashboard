@@ -1,0 +1,24 @@
+# AudioMoth browser port (Stlite / Pyodide)
+
+This distribution uses the original Streamlit dashboard UI: dataset selector,
+Overview and both map styles, Histogram, Matrix, Species, Temporal Pattern,
+Detection Inspector, and both highlights galleries. The published entry point
+forces viewer mode, so Processing and creation controls are not available.
+The desktop app and optional Streamlit server entry point are unchanged.
+
+```sh
+python -m pip install duckdb numpy pandas soundfile
+python web_stlite/prepare.py /tmp/audiomoth-preview
+python -m http.server 4189 --directory /tmp/audiomoth-preview
+```
+
+Preparation uses only the six field-recording excerpts already checked into
+the public example directory. It materializes the same read-only rows and
+audio metrics as the normal DuckDB queries. No database or new private
+recording is published. Audio remains at its original sample rate for the
+spectrogram and annotations; playback applies the original selectable time
+expansion. The Python process and analyzer installation are build-time only.
+
+The browser fetches pinned Stlite JS/CSS and the six unchanged example
+excerpts from jsDelivr. The short delay on the first load is expected.
+Species descriptions and map tiles remain third-party network resources.

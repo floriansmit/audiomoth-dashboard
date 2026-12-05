@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>AudioMoth Dashboard | GGS</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.css">
+<style>
+body{margin:0;color:#12392d;background:#fafbf8;font-family:system-ui}#startup{max-width:40rem;margin:10vh auto;padding:1.2rem}#startup p{line-height:1.5}a{color:#145c49}
+</style></head><body>
+<div id="startup" role="status"><h1>AudioMoth Dashboard</h1><p id="status">Loading the full dashboard and six Copenhagen example recordings. The first visit can take a minute.</p><a href="/tools/">Back to GGS tools</a></div>
+<div id="root"></div>
+<script type="module">
+const status = document.getElementById('status');
+const startup = document.getElementById('startup');
+const root = document.getElementById('root');
+const url = path => new URL(path, location.href).href;
+try {
+  const [media, p] = await Promise.all([
+    fetch(url('audio.json')).then(r=>{if(!r.ok)throw Error('Missing audio map');return r.json()}),
+    import('https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.js')
+  ]);
+  const files = {
+    'dashboard/app.py': {url:url('dashboard.py')},
+    'wasm_runtime.py': {url:url('wasm_runtime.py')},
+    'datasets/snapshot.json': {url:url('snapshot.json')},
+    'dashboard/assets/audiomoth-bird-bat-logo-sidebar.png': {url:url('logo.png')},
+    ...Object.fromEntries(Object.entries(media).map(([name,url])=>[name,{url}]))
+  };
+  const observer = new MutationObserver(() => {
+    if(root.querySelector('[data-testid="stAppViewContainer"]') || root.querySelector('[data-testid="stException"]')) {
+      startup.hidden = true;
+      observer.disconnect();
+    }
+  });
+  observer.observe(root, {childList:true,subtree:true});
+  p.mount({
+    entrypoint:'dashboard/app.py',
+    files,
+    requirements:['numpy','pandas','matplotlib','soundfile','plotly','pydeck','requests','beautifulsoup4','pyodide-http'],
+    streamlitConfig:{'client.toolbarMode':'viewer','browser.gatherUsageStats':false}
+  },root);
+} catch(error) {
+  status.textContent='The browser dashboard could not start. Reload to try again.';
+  console.error(error);
+}
+</script></body></html>
