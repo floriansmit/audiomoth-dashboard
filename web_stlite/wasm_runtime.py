@@ -26,9 +26,19 @@ def detections_for(snapshot, detector=None, dataset_ids=None):
 def spectrogram_db(y, n_fft=2048, hop=512):
     """Match Librosa's centered Hann STFT and default 80 dB display range."""
     padded = np.pad(y, n_fft // 2, mode="constant")
-    windows = np.lib.stride_tricks.sliding_window_view(padded, n_fft)[::hop]
+    # Construct only the hopped frames: the unit-stride intermediate can
+    # exceed the 32-bit array-size limit even though no data would be copied.
+    frames = 1 + (padded.size - n_fft) // hop
+    stride = padded.strides[0]
+    windows = np.lib.stride_tricks.as_strided(
+        padded, shape=(frames, n_fft), strides=(hop * stride, stride), writeable=False
+    )
     window = np.hanning(n_fft + 1)[:-1]
-    magnitude = np.abs(np.fft.rfft(windows * window).astype(np.complex64)).T
+    magnitude = np.empty((n_fft // 2 + 1, frames), dtype=np.float32)
+    for begin in range(0, frames, 128):
+        end = min(frames, begin + 128)
+        fft = np.fft.rfft(windows[begin:end] * window).astype(np.complex64)
+        magnitude[:, begin:end] = np.abs(fft).T
     peak = max(1e-5, float(magnitude.max()))
     db = 20 * (np.log10(np.maximum(1e-5, magnitude)) - np.log10(peak))
     return np.maximum(db, db.max() - 80)
