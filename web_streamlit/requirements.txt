@@ -1,0 +1,14 @@
+beautifulsoup4
+duckdb>=1.2,<2
+folium
+librosa>=0.11,<1
+matplotlib
+numpy
+pandas
+plotly
+pydeck
+requests
+soundfile
+streamlit>=1.55,<2
+streamlit-folium
+truststore

@@ -4200,10 +4200,16 @@ inject_design_system()
 db_path = os.environ.get("AUDIOMOTH_DB", str(DEFAULT_DB_PATH))
 raw_data_root = Path(os.environ.get("AUDIOMOTH_DATA_ROOT", str(PROJECT_ROOT)))
 data_root = normalize_data_root(raw_data_root)
-ensure_local_data_folders(data_root)
+public_viewer = os.environ.get("AUDIOMOTH_PUBLIC_VIEWER") == "1"
+if not public_viewer:
+    ensure_local_data_folders(data_root)
 resolved_db_path = resolve_db_path(db_path, data_root)
 
-if "view_mode" not in st.session_state:
+page_names = ["Dashboard", "Bird highlights", "Bat highlights"]
+if not public_viewer:
+    page_names.insert(1, "Processing")
+
+if st.session_state.get("view_mode") not in page_names:
     st.session_state["view_mode"] = "Dashboard"
 view_mode = st.session_state["view_mode"]
 
@@ -4212,10 +4218,17 @@ with st.sidebar:
         st.image(str(LOGO_PATH), width=220)
     st.markdown(f"### {APP_TITLE}")
     st.header("Project")
-    if st.button("Create Project", width="stretch"):
+    if public_viewer:
+        st.caption("Copenhagen example recordings. Detector labels are not expert confirmations.")
+        st.markdown("[Back to GGS tools](https://www.greengrowthscientific.com/tools/)")
+    elif st.button("Create Project", width="stretch"):
         st.session_state["processing_dataset_folder"] = "Create new dataset"
         st.session_state["view_mode"] = "Processing"
         st.rerun()
+
+if public_viewer and not resolved_db_path.is_file():
+    st.error("The example dataset is currently unavailable.")
+    st.stop()
 
 if not resolved_db_path.exists() and view_mode != "Processing":
     render_first_run_page(data_root, resolved_db_path)
@@ -4224,7 +4237,7 @@ if not resolved_db_path.exists() and view_mode != "Processing":
 if not resolved_db_path.exists() and view_mode == "Processing":
     with st.sidebar:
         st.header("Navigate")
-        for page_name in ["Dashboard", "Processing", "Bird highlights", "Bat highlights"]:
+        for page_name in page_names:
             button_type = "primary" if st.session_state["view_mode"] == page_name else "secondary"
             if st.button(page_name, width="stretch", type=button_type):
                 st.session_state["view_mode"] = page_name
@@ -4263,7 +4276,7 @@ with st.sidebar:
         st.rerun()
 
     st.header("Navigate")
-    for page_name in ["Dashboard", "Processing", "Bird highlights", "Bat highlights"]:
+    for page_name in page_names:
         button_type = "primary" if st.session_state["view_mode"] == page_name else "secondary"
         if st.button(page_name, width="stretch", type=button_type):
             st.session_state["view_mode"] = page_name
@@ -4271,7 +4284,7 @@ with st.sidebar:
 
 view_mode = st.session_state["view_mode"]
 
-if view_mode == "Processing":
+if not public_viewer and view_mode == "Processing":
     con.close()
     render_processing_page(data_root, db_path)
     st.stop()
