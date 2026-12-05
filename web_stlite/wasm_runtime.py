@@ -41,3 +41,9 @@ def draw_spectrogram(ax, spectrum, sample_rate, hop=512):
     ax.set_yscale("symlog", linthresh=sample_rate / 2048)
     ax.set_ylabel("Hz")
     ax.set_xlabel("Time (s)")
+
+from functools import lru_cache
+
+@lru_cache(maxsize=1)
+def species_profiles(path):
+    return json.loads(path.read_text(encoding="utf-8"))

@@ -20,8 +20,7 @@ DATASET_IDS = {"demo_copenhagen_bats", "demo_copenhagen_birds"}
 def build_browser_source(source):
     swaps = {
         "import duckdb\nimport librosa\nimport librosa.display":
-            "from wasm_runtime import Snapshot, detections_for, spectrogram_db, draw_spectrogram\n"
-            "import pyodide_http\npyodide_http.patch_all()",
+            "from wasm_runtime import Snapshot, detections_for, spectrogram_db, draw_spectrogram, species_profiles",
         'DEFAULT_DB_PATH = PROJECT_ROOT / "datasets" / "audiomoth.duckdb"':
             'DEFAULT_DB_PATH = PROJECT_ROOT / "datasets" / "snapshot.json"',
         "return duckdb.connect(db_path, read_only=True)": "return Snapshot(db_path)",
@@ -30,10 +29,9 @@ def build_browser_source(source):
         'librosa.display.specshow(spectrum, sr=sr, x_axis="time", y_axis="log", ax=ax)':
             "draw_spectrogram(ax, spectrum, sr)",
         'public_viewer = os.environ.get("AUDIOMOTH_PUBLIC_VIEWER") == "1"': "public_viewer = True",
-        'response = requests.get(WIKIPEDIA_API, headers=WIKIPEDIA_HEADERS, timeout=12, params=params)':
-            'response = requests.get(WIKIPEDIA_API, timeout=5, params={**params, "origin": "*"})',
-        'response = requests.get(url, headers=WIKIPEDIA_HEADERS, timeout=20, stream=True)':
-            'response = requests.get(url, timeout=5, stream=True)',
+        'st.caption("Profile saved locally for faster loading and offline reuse.")':
+            'st.caption("Profile text: Wikipedia contributors, CC BY-SA 4.0. Image credits are on the linked article.")',
+
     }
     for old, new in swaps.items():
         if source.count(old) != 1:
@@ -45,6 +43,13 @@ def build_browser_source(source):
         "load_platform_detections":
             "def load_platform_detections(con, detector=None, dataset_ids=None):\n"
             "    return detections_for(con, detector=detector, dataset_ids=dataset_ids)",
+        "wikipedia_species_profile":
+            "def wikipedia_species_profile(species_name):\n"
+            "    return species_profiles(PROJECT_ROOT / 'datasets/profiles.json').get(species_name)",
+        "wikipedia_species_images":
+            "def wikipedia_species_images(species_names):\n"
+            "    profiles = species_profiles(PROJECT_ROOT / 'datasets/profiles.json')\n"
+            "    return {name: profiles.get(name, {}).get('image_url') for name in species_names}",
     }
     lines = source.splitlines(keepends=True)
     nodes = [node for node in ast.parse(source).body
@@ -96,7 +101,7 @@ def main():
              for path in audio}
     (out/"audio.json").write_text(json.dumps(files, ensure_ascii=False), encoding="utf-8")
     shutil.copyfile(ROOT/"dashboard/assets/audiomoth-bird-bat-logo-sidebar.png", out/"logo.png")
-    for name in ("wasm_runtime.py", "index.html"):
+    for name in ("wasm_runtime.py", "index.html", "profiles.json"):
         shutil.copyfile(HERE / name, out / name)
 
 if __name__ == "__main__":

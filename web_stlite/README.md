@@ -22,3 +22,11 @@ expansion. The Python process and analyzer installation are build-time only.
 The browser fetches pinned Stlite JS/CSS and the six unchanged example
 excerpts from jsDelivr. The short delay on the first load is expected.
 Species descriptions and map tiles remain third-party network resources.
+
+Wikipedia profiles are a build-time snapshot for the eight example labels.
+The included extracts are from Wikipedia contributors, licensed under
+CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); each record
+links to the article and identifies its revision. Images load from Wikimedia,
+and the linked articles point to their individual license and attribution.
+Refresh when needed with `python web_stlite/fetch_profiles.py DIST/snapshot.json web_stlite/profiles.json`
+after installing beautifulsoup4.

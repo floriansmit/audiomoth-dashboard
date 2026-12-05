@@ -21,6 +21,7 @@ try {
     'dashboard/app.py': {url:url('dashboard.py')},
     'wasm_runtime.py': {url:url('wasm_runtime.py')},
     'datasets/snapshot.json': {url:url('snapshot.json')},
+    'datasets/profiles.json': {url:url('profiles.json')},
     'dashboard/assets/audiomoth-bird-bat-logo-sidebar.png': {url:url('logo.png')},
     ...Object.fromEntries(Object.entries(media).map(([name,url])=>[name,{url}]))
   };
@@ -34,7 +35,7 @@ try {
   p.mount({
     entrypoint:'dashboard/app.py',
     files,
-    requirements:['numpy','pandas','matplotlib','soundfile','plotly','pydeck','requests','beautifulsoup4','pyodide-http'],
+    requirements:['numpy','pandas','matplotlib','soundfile','plotly','pydeck','requests','beautifulsoup4','toml'],
     streamlitConfig:{'client.toolbarMode':'viewer','browser.gatherUsageStats':false}
   },root);
 } catch(error) {
