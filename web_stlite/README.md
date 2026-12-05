@@ -30,3 +30,10 @@ links to the article and identifies its revision. Images load from Wikimedia,
 and the linked articles point to their individual license and attribution.
 Refresh when needed with `python web_stlite/fetch_profiles.py DIST/snapshot.json web_stlite/profiles.json`
 after installing beautifulsoup4.
+
+The public viewer uses a consistent light palette. Only the open tab runs
+its analysis and only the active recording is fetched and decoded; the
+highlights galleries retain all their rankings with one active player.
+The two interactive map styles use raster tiles rather than WebGL for
+mobile Safari. The spectrogram keeps the original FFT and pulse timestamps,
+pooling the display pixels to limit rendering memory.

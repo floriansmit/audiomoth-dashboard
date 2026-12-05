@@ -1,32 +1,35 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>AudioMoth Dashboard | GGS</title>
+<meta name="robots" content="noindex, nofollow"><meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f5f7fb"><title>AudioMoth Dashboard | GGS</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.css">
 <style>
-body{margin:0;color:#12392d;background:#fafbf8;font-family:system-ui}#startup{max-width:40rem;margin:10vh auto;padding:1.2rem}#startup p{line-height:1.5}a{color:#145c49}
+:root{color-scheme:light}body{margin:0;color:#172033;background:#f5f7fb;font-family:system-ui}
+#startup{max-width:40rem;margin:10vh auto;padding:1.2rem}#startup p{line-height:1.5}a{color:#145c49}
 </style></head><body>
-<div id="startup" role="status"><h1>AudioMoth Dashboard</h1><p id="status">Loading the full dashboard and six Copenhagen example recordings. The first visit can take a minute.</p><a href="/tools/">Back to GGS tools</a></div>
+<div id="startup" role="status"><h1>AudioMoth Dashboard</h1><p id="status">Starting the dashboard. Audio loads only when you open a recording.</p><a href="/tools/">Back to GGS tools</a></div>
 <div id="root"></div>
 <script type="module">
 const status = document.getElementById('status');
 const startup = document.getElementById('startup');
 const root = document.getElementById('root');
-const url = path => new URL(path, location.href).href;
+const url = path => new URL(path + '?v=mobile-1', document.baseURI).href;
+const patience = setTimeout(() => {
+  status.textContent = 'Still starting. The browser downloads the Python runtime on the first visit.';
+}, 25000);
 try {
-  const [media, p] = await Promise.all([
-    fetch(url('audio.json')).then(r=>{if(!r.ok)throw Error('Missing audio map');return r.json()}),
-    import('https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.js')
-  ]);
+  const p = await import('https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.js');
   const files = {
     'dashboard/app.py': {url:url('dashboard.py')},
     'wasm_runtime.py': {url:url('wasm_runtime.py')},
     'datasets/snapshot.json': {url:url('snapshot.json')},
+    'datasets/audio.json': {url:url('audio.json')},
     'datasets/profiles.json': {url:url('profiles.json')},
     'dashboard/assets/audiomoth-bird-bat-logo-sidebar.png': {url:url('logo.png')},
-    ...Object.fromEntries(Object.entries(media).map(([name,url])=>[name,{url}]))
   };
   const observer = new MutationObserver(() => {
-    if(root.querySelector('[data-testid="stAppViewContainer"]') || root.querySelector('[data-testid="stException"]')) {
+    if(root.querySelector('[data-testid="stMetric"], [data-testid="stException"]')) {
+      clearTimeout(patience);
       startup.hidden = true;
       observer.disconnect();
     }
@@ -35,10 +38,16 @@ try {
   p.mount({
     entrypoint:'dashboard/app.py',
     files,
-    requirements:['numpy','pandas','matplotlib','soundfile','plotly','pydeck','requests','beautifulsoup4','toml'],
-    streamlitConfig:{'client.toolbarMode':'viewer','browser.gatherUsageStats':false}
+    requirements:['numpy','pandas','matplotlib','plotly','toml'],
+    streamlitConfig:{
+      'client.toolbarMode':'viewer','browser.gatherUsageStats':false,
+      'theme.base':'light','theme.primaryColor':'#b4233b',
+      'theme.backgroundColor':'#f5f7fb','theme.secondaryBackgroundColor':'#eef2f7',
+      'theme.textColor':'#172033','theme.linkColor':'#145c49'
+    }
   },root);
 } catch(error) {
+  clearTimeout(patience);
   status.textContent='The browser dashboard could not start. Reload to try again.';
   console.error(error);
 }
