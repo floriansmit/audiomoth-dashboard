@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AudioMoth Field Recordings</title>
+<style>
+:root{color-scheme:light;--green:#123d32;--muted:#47635a;--line:#cbd9ce;--paper:#f0f3ed}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:#152f27;font:16px/1.5 system-ui,sans-serif}
+header{background:#102e27;color:#fff;padding:clamp(28px,6vw,72px) 20px} header>div,main{max-width:1050px;margin:auto} h1{font-size:clamp(32px,6vw,60px);letter-spacing:-.05em;line-height:1;margin:.35em 0} header p{max-width:63ch;margin:0;color:#d4e4d8}
+.eyebrow{letter-spacing:.15em;font-size:.73rem;font-weight:700;color:#a6e2bf;text-transform:uppercase}
+main{padding:24px 20px 48px}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:16px}
+label{font-weight:650}select,input{font:inherit;width:100%;margin-top:5px;padding:9px;border:1px solid #718a7e;border-radius:8px;background:white;color:#152f27;min-height:44px}
+#counts,#coverage{color:var(--muted)} #summary{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none} #summary li{border:1px solid var(--line);border-radius:16px;background:white;padding:2px 9px;font-size:.88rem}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:14px}.card{padding:16px;background:white;border:1px solid var(--line);border-radius:13px;overflow-wrap:anywhere}
+.card h3{margin:4px 0 8px;line-height:1.2}.card p{margin:3px 0;color:var(--muted);font-size:.87rem}audio{width:100%;margin-top:12px}button{border:1px solid var(--green);background:var(--green);color:white;padding:8px 18px;font:inherit;border-radius:7px;min-height:44px;cursor:pointer;margin-top:12px} button[hidden]{display:none}
+</style>
+<header><div><span class="eyebrow">Field recordings · Read-only viewer</span><h1>AudioMoth</h1><p id="notice"></p></div></header>
+<main><div class="filters"><label>Dataset<select id="dataset"></select></label><label>Species<select id="species"></select></label><label>Sort<select id="sort"><option value="original">Export order</option><option value="confidence">Highest detector score</option></select></label></div>
+<h2>Species and clips</h2><p id="coverage"></p><ul id="summary" aria-label="Species in this dataset"></ul><p id="counts" aria-live="polite"></p><section id="cards" aria-label="Playback clips"></section><button id="more" hidden>Show more clips</button></main>
+<script src="data.js"></script><script>
+"use strict";
+const $=id=>document.getElementById(id);
+const data=window.AUDIOMOTH || {notice:"No export loaded. Generate a review bundle first.",datasets:[]};
+$("notice").textContent=data.notice;
+const add=(el,v,l)=>el.add(new Option(l,v));
+function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+data.datasets.forEach((d,i)=>add($("dataset"),String(i),d.label));
+let limit=24;
+function refresh(reset=false){
+ const ds=data.datasets[Number($("dataset").value)];
+ if(!ds){$("counts").textContent="No datasets available.";return}
+ const counts=new Map();
+ for(const c of ds.clips)for(const s of c.species)counts.set(s,(counts.get(s)||0)+1);
+ if(reset){
+   $("species").replaceChildren();add($("species"),"","All species");
+   $("summary").replaceChildren();
+   for(const [s,n] of [...counts].sort((a,b)=>a[0].localeCompare(b[0]))){add($("species"),s,s);$("summary").append(node("li",s+" · "+n+" clip"+(n===1?"":"s")));}
+ }
+ $("coverage").textContent=[ds.area,"Counts are clips, not individual animals."].filter(Boolean).join(" · ");
+ const list=ds.clips.filter(c=>!$("species").value||c.species.includes($("species").value));
+ if($("sort").value==="confidence") list.sort((a,b)=>(b.score??-1)-(a.score??-1));
+ $("counts").textContent=list.length===0?"No clips match.": "Showing "+Math.min(limit,list.length)+" of "+list.length+" clips.";
+ $("cards").replaceChildren();
+ for(const c of list.slice(0,limit)){
+   const a=document.createElement("article");a.className="card";
+   const name=c.species.join(" / ")||"Unclassified";
+   a.append(node("h3",name),node("p",c.detectors.join(" / ")||"Detector not listed"),node("p",[c.score===null?"":("Top detector score "+Math.round(c.score*100)+"%"),c.speed===0.1?"Slowed 10×":"Normal speed"].filter(Boolean).join(" · ")));
+   const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.setAttribute("aria-label","Play "+name);
+   if(/^media\/clip-\d{6}\.mp3$/.test(c.url))audio.src=c.url;
+   audio.addEventListener("play",()=>{for(const other of document.querySelectorAll("audio"))if(other!==audio)other.pause();});
+   audio.addEventListener("error",()=>{a.append(node("p","This clip is unavailable."));},{once:true});
+   a.append(audio);$("cards").append(a);
+ }
+ $("more").hidden=list.length<=limit;
+}
+$("dataset").onchange=()=>{limit=24;refresh(true)};$("species").onchange=$("sort").onchange=()=>{limit=24;refresh()};
+$("more").onclick=()=>{limit+=24;refresh();$("cards").children[Math.max(0,limit-24)]?.querySelector("audio")?.focus()};
+refresh(true);
+</script>
+</html>

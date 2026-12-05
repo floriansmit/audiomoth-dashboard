@@ -1,0 +1,5 @@
+{
+  "datasets": [
+    {"label": "Nordhavn · Bats", "area": "Nordhavn, Copenhagen", "kind": "bats", "folder": "/replace/with/your/dataset"}
+  ]
+}
